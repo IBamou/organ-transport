@@ -99,5 +99,27 @@ app.get<{ Params: { id: string } }>("/api/containers/:id/history", async (req) =
   return res.rows.reverse();
 });
 
+app.get("/api/alerts", async () => (await db.query("SELECT * FROM alerts ORDER BY id DESC LIMIT 1000")).rows);
+
+app.get("/api/runs", async () => (await db.query(
+  "SELECT run_id, min(received_at) AS started FROM telemetry GROUP BY run_id ORDER BY started DESC LIMIT 20",
+)).rows);
+
+app.get<{ Params: { runId: string } }>("/api/analytics/:runId", async (req) => {
+  const id = [req.params.runId];
+  const containerStats = await db.query(`
+    WITH r AS (
+      SELECT container_id, temperature, event_time,
+             lead(event_time) OVER (PARTITION BY container_id ORDER BY event_time) AS next_time
+      FROM telemetry WHERE run_id = $1)
+    SELECT container_id, min(temperature)::float AS min, avg(temperature)::float AS avg, max(temperature)::float AS max,
+           COALESCE(sum(EXTRACT(EPOCH FROM next_time - event_time))
+             FILTER (WHERE temperature < 2 OR temperature > 8), 0)::float AS seconds_out
+    FROM r GROUP BY container_id ORDER BY container_id`, id);
+  const alerts = await db.query("SELECT type AS label, count(*)::int AS count FROM alerts WHERE run_id = $1 GROUP BY type ORDER BY count DESC", id);
+  const commands = await db.query("SELECT status AS label, count(*)::int AS count FROM commands WHERE run_id = $1 GROUP BY status", id);
+  return { containers: containerStats.rows, alerts: alerts.rows, commands: commands.rows };
+});
+
 await app.listen({ port: 3002, host: "0.0.0.0" });
 console.log("Monitor API on http://localhost:3002");
