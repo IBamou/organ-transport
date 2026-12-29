@@ -9,7 +9,8 @@
     "demo": "tsx apps/simulator-api/src/demo.ts",
     "dev:simulator": "concurrently \"npm run dev -w simulator-api\" \"npm run dev -w simulator-ui\"",
     "dev:monitor": "npm run dev -w monitor-api",
-    "dev:all": "concurrently \"npm run dev:simulator\" \"npm run dev:monitor\""
+    "dev:all": "concurrently \"npm run dev:simulator\" \"npm run dev:monitor\" \"npm run dev:dashboard\"",
+    "dev:dashboard": "npm run dev -w dashboard-ui"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

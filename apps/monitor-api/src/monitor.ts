@@ -115,3 +115,5 @@ export async function checkOffline() {
     if (Date.now() - c.lastSeen > limit) await setAlert(c, "OFFLINE", "critical", true, new Date());
   }
 }
+
+export const getRun = () => run;

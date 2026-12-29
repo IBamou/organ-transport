@@ -60,3 +60,28 @@ export interface SimulationStatusMessage {
   sendIntervalSeconds?: number;
   containerIds: string[];
 }
+
+export interface Alert {
+  id: number;
+  container_id: string;
+  type: string;
+  severity: "critical" | "warning";
+  past: boolean;
+  started_at: string;
+  resolved_at: string | null;
+  acknowledged_at: string | null;
+}
+
+export interface MonitoredContainer {
+  id: string;
+  temperature: number | null;
+  secondsSinceSeen: number;
+  latest: Telemetry | null;
+}
+
+export interface DashboardState {
+  runStatus: SimulationState["status"];
+  containers: MonitoredContainer[];
+  active: Alert[];
+  history: Alert[];
+}

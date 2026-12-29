@@ -2,7 +2,18 @@
   "name": "monitor-api",
   "version": "0.1.0",
   "type": "module",
-  "scripts": { "dev": "tsx watch src/server.ts" },
-  "dependencies": { "@organ/contracts": "*", "fastify": "^5", "mqtt": "^5", "pg": "^8" },
-  "devDependencies": { "@types/pg": "^8" }
+  "scripts": {
+    "dev": "tsx watch src/server.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.1.0",
+    "@fastify/websocket": "^11.3.8",
+    "@organ/contracts": "*",
+    "fastify": "^5",
+    "mqtt": "^5",
+    "pg": "^8"
+  },
+  "devDependencies": {
+    "@types/pg": "^8"
+  }
 }

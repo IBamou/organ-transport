@@ -1,12 +1,14 @@
 import Fastify from "fastify";
+import cors from "@fastify/cors";
+import websocket from "@fastify/websocket";
 import mqtt from "mqtt";
-import { Telemetry } from "@organ/contracts";
+import { Telemetry, type DashboardState } from "@organ/contracts";
 import { db, initDb } from "./db";
-import { checkOffline, containers, onStatus, onTelemetry } from "./monitor";
+import { checkOffline, containers, getRun, onStatus, onTelemetry } from "./monitor";
 
 await initDb();
+await db.query("ALTER TABLE alerts ADD COLUMN IF NOT EXISTS acknowledged_at timestamptz");
 
-// Handle one thing at a time, in arrival order
 let queue: Promise<unknown> = Promise.resolve();
 const enqueue = (job: () => Promise<unknown>) => {
   queue = queue.then(job).catch((err) => console.error(err.message));
@@ -29,10 +31,57 @@ client.on("message", (topic, payload) => {
 });
 setInterval(() => enqueue(checkOffline), 1000);
 
+async function getState(): Promise<DashboardState> {
+  const active = await db.query("SELECT * FROM alerts WHERE resolved_at IS NULL ORDER BY id DESC");
+  const history = await db.query("SELECT * FROM alerts ORDER BY id DESC LIMIT 30");
+  return {
+    runStatus: getRun()?.status ?? "idle",
+    containers: [...containers.values()].map((c) => ({
+      id: c.id,
+      temperature: c.temperature ?? null,
+      secondsSinceSeen: Math.round((Date.now() - c.lastSeen) / 1000),
+      latest: c.latest ?? null,
+    })),
+    active: active.rows,
+    history: history.rows,
+  };
+}
+
 const app = Fastify();
-app.get("/api/containers", async () =>
-  [...containers.values()].map((c) => ({ id: c.id, alerts: [...c.open], latest: c.latest })),
-);
-app.get("/api/alerts", async () => (await db.query("SELECT * FROM alerts ORDER BY id DESC LIMIT 100")).rows);
+await app.register(cors, { origin: "http://localhost:5174" });
+await app.register(websocket);
+
+const clients = new Set<{ send(data: string): void }>();
+app.get("/ws", { websocket: true }, (socket) => {
+  clients.add(socket);
+  socket.on("close", () => clients.delete(socket));
+});
+setInterval(async () => {
+  if (!clients.size) return;
+  try {
+    const message = JSON.stringify(await getState());
+    clients.forEach((c) => c.send(message));
+  } catch (err) {
+    console.error("Broadcast failed:", err);
+  }
+}, 1000);
+
+app.get("/api/state", getState);
+
+app.post<{ Params: { id: string } }>("/api/alerts/:id/ack", async (req) => {
+  await db.query("UPDATE alerts SET acknowledged_at = now() WHERE id = $1", [Number(req.params.id)]);
+  return { ok: true };
+});
+
+app.get<{ Params: { id: string } }>("/api/containers/:id/history", async (req) => {
+  const res = await db.query(
+    `SELECT event_time, temperature FROM telemetry
+     WHERE run_id = $1 AND container_id = $2 AND temperature IS NOT NULL
+     ORDER BY event_time DESC LIMIT 120`,
+    [getRun()?.runId ?? "", req.params.id],
+  );
+  return res.rows.reverse();
+});
+
 await app.listen({ port: 3002, host: "0.0.0.0" });
 console.log("Monitor API on http://localhost:3002");
