@@ -98,6 +98,7 @@ export async function onTelemetry(t: Telemetry) {
   await setAlert(c, "COOLING_FAILED", "warning", t.coolingFailed, at);
   await setAlert(c, "LID_OPEN", "warning", t.lidOpen, at);
   await setAlert(c, "LOW_BATTERY", "warning", t.battery < 20, at);
+  await setAlert(c, "BACKUP_ACTIVE", "warning", Boolean(t.backupOn), at);
 
   // With no sensor the temperature is unknown, so leave temperature alerts as they are
   if (t.temperature !== null) {

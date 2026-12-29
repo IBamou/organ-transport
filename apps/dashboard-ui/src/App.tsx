@@ -11,6 +11,7 @@ const NAMES: Record<string, string> = {
   LID_OPEN: "Lid open",
   LOW_BATTERY: "Low battery",
   OFFLINE: "Connection lost",
+  BACKUP_ACTIVE: "Backup cooling on",
 };
 const LEVELS = ["Healthy", "Warning", "Critical"];
 const name = (a: Alert) => (a.past ? "Past: " : "") + (NAMES[a.type] ?? a.type);

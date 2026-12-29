@@ -104,7 +104,7 @@ onCommand((command) => {
   const c = engine.containers.find((x) => x.id === command.containerId);
   if (!c || c.networkDown) return null; // a cut-off container never receives it
   if (Date.parse(command.expiresAt) < Date.now()) return { id: command.id, ok: false };
-  c.backupOn = command.type === "BACKUP_ON";
+  const ok = c.setBackup(command.type === "BACKUP_ON");
   broadcast();
-  return { id: command.id, ok: true };
+  return { id: command.id, ok };
 });
