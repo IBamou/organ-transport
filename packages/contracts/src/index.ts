@@ -48,6 +48,7 @@ export interface ContainerSnapshot {
 }
 
 export interface SimulationState {
+  chaos?: "off" | "calm" | "normal" | "chaos";
   status: "idle" | "running" | "paused";
   runId?: string;
   outsideTemperature: number;
