@@ -16,18 +16,18 @@ export default function Chart({ id }: { id: string }) {
     return () => { current = false; clearInterval(timer); };
   }, [id]);
 
-  const min = Math.min(0, ...points);
-  const max = Math.max(10, ...points);
+  const min = Math.floor(Math.min(0, ...points));
+  const max = Math.ceil(Math.max(10, ...points));
   const y = (t: number) => 190 - ((t - min) / (max - min)) * 180;
-  const line = points.map((t, i) => `${(i / Math.max(1, points.length - 1)) * 600},${y(t)}`).join(" ");
+  const line = points.map((t, i) => `${30 + (i / Math.max(1, points.length - 1)) * 370},${y(t)}`).join(" ");
 
   return (
-    <div className="panel">
-      <h3>{id} temperature (limits 2°C and 8°C)</h3>
-      <svg viewBox="0 0 600 200" width="100%">
-        {[2, 8].map((t) => <line key={t} x1="0" x2="600" y1={y(t)} y2={y(t)} stroke="#ef4444" strokeDasharray="6" />)}
-        <polyline points={line} fill="none" stroke="#38bdf8" strokeWidth="2" />
-      </svg>
-    </div>
+    <svg viewBox="0 0 400 200" width="100%">
+      <rect x="30" width="370" y={y(8)} height={y(2) - y(8)} fill="#22c55e" opacity="0.1" />
+      {[min, 2, 8, max].map((t, i) => (
+        <text key={i} x="0" y={y(t) + 4} fontSize="11" fill="#94a3b8">{t}°</text>
+      ))}
+      <polyline points={line} fill="none" stroke="#38bdf8" strokeWidth="2" />
+    </svg>
   );
 }
