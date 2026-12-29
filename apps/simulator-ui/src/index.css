@@ -1,0 +1,16 @@
+body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; padding: 20px; }
+button, input, select { padding: 6px 10px; border-radius: 6px; border: 1px solid #475569; }
+button { cursor: pointer; background: #334155; color: #f8fafc; }
+button.active { background: #f59e0b; color: #000; }
+button.primary { background: #3b82f6; }
+.setup { max-width: 420px; margin: auto; display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.card { background: #1e293b; border: 2px solid #334155; border-radius: 12px; padding: 16px; }
+.card.critical { border-color: #ef4444; box-shadow: 0 0 16px #ef444455; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.temp { font-size: 34px; font-weight: bold; margin: 8px 0; color: #4ade80; }
+.critical .temp { color: #f87171; }
+progress { width: 100%; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
