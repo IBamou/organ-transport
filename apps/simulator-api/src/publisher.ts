@@ -17,3 +17,17 @@ export function publishStatus(status: SimulationStatusMessage) {
   lastStatus = payload;
   client.publish("simulation/status", payload, { qos: 1, retain: true });
 }
+
+import { Command, type Ack } from "@organ/contracts";
+
+export function onCommand(handler: (command: Command) => Ack | null) {
+  client.subscribe("containers/+/commands", { qos: 1 });
+  client.on("message", (_topic, payload) => {
+    let json: unknown;
+    try { json = JSON.parse(payload.toString()); } catch { return; }
+    const parsed = Command.safeParse(json);
+    if (!parsed.success) return;
+    const ack = handler(parsed.data);
+    if (ack) client.publish(`containers/${parsed.data.containerId}/acks`, JSON.stringify(ack), { qos: 1 });
+  });
+}

@@ -7,6 +7,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 export class SimContainer {
   lidOpen = false;
   coolingFailed = false;
+  backupOn = false;
   sensorFailed = false;
   networkDown = false;
   battery = 100;
@@ -27,9 +28,11 @@ export class SimContainer {
       const holding = (LEAK * (outside - this.targetTemperature)) / MAX_COOLING;
       // Without a sensor, the container cannot correct itself, so it holds steady power
       const correction = this.sensorFailed ? 0 : 0.5 * (this.temperature - this.targetTemperature);
-      const canCool = !this.coolingFailed && this.battery > 0;
-      this.coolingPower = canCool ? clamp(holding + correction) : 0;
-      this.temperature += leak - this.coolingPower * MAX_COOLING;
+      const units = this.battery > 0 ? Number(!this.coolingFailed) + Number(this.backupOn) : 0;
+      const capacity = units * MAX_COOLING;
+      const output = Math.min(capacity, Math.max(0, (holding + correction) * MAX_COOLING));
+      this.coolingPower = capacity ? clamp(output / capacity) : 0;
+      this.temperature += leak - output;
       this.battery = Math.max(0, this.battery - 0.002 - 0.004 * this.coolingPower);
     }
   }
@@ -46,6 +49,7 @@ export class SimContainer {
       coolingFailed: this.coolingFailed,
       sensorFailed: this.sensorFailed,
       networkDown: this.networkDown,
+      backupOn: this.backupOn,
     };
   }
 

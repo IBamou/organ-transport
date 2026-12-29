@@ -4,9 +4,11 @@ import websocket from "@fastify/websocket";
 import mqtt from "mqtt";
 import { Telemetry, type DashboardState } from "@organ/contracts";
 import { db, initDb } from "./db";
+import { autoStabilize, expireCommands, initCommands, onAck, sendCommand } from "./commander";
 import { checkOffline, containers, getRun, onStatus, onTelemetry } from "./monitor";
 
 await initDb();
+await initCommands();
 await db.query("ALTER TABLE alerts ADD COLUMN IF NOT EXISTS acknowledged_at timestamptz");
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -16,7 +18,7 @@ const enqueue = (job: () => Promise<unknown>) => {
 
 const client = mqtt.connect(process.env.MQTT_URL ?? "mqtt://localhost:1883");
 client.on("connect", () => {
-  client.subscribe(["simulation/status", "containers/+/telemetry"], { qos: 1 });
+  client.subscribe(["simulation/status", "containers/+/telemetry", "containers/+/acks"], { qos: 1 });
   console.log("Monitor connected to MQTT");
 });
 client.on("error", (err) => console.error("MQTT error:", err.message));
@@ -24,17 +26,24 @@ client.on("message", (topic, payload) => {
   enqueue(async () => {
     const message = JSON.parse(payload.toString());
     if (topic === "simulation/status") return onStatus(message);
+    if (topic.endsWith("/acks")) return onAck(message);
     const parsed = Telemetry.safeParse(message);
-    if (parsed.success) return onTelemetry(parsed.data);
+    if (parsed.success) {
+      await onTelemetry(parsed.data);
+      return autoStabilize(client, parsed.data);
+    }
     console.warn("Invalid message on", topic);
   });
 });
 setInterval(() => enqueue(checkOffline), 1000);
+setInterval(() => enqueue(expireCommands), 1000);
 
 async function getState(): Promise<DashboardState> {
   const active = await db.query("SELECT * FROM alerts WHERE resolved_at IS NULL ORDER BY id DESC");
   const history = await db.query("SELECT * FROM alerts ORDER BY id DESC LIMIT 30");
+  const commands = await db.query("SELECT * FROM commands WHERE run_id = $1 ORDER BY created_at DESC LIMIT 100", [getRun()?.runId ?? ""]);
   return {
+    commands: commands.rows,
     runStatus: getRun()?.status ?? "idle",
     containers: [...containers.values()].map((c) => ({
       id: c.id,
@@ -67,6 +76,13 @@ setInterval(async () => {
 }, 1000);
 
 app.get("/api/state", getState);
+
+app.post<{ Params: { id: string; type: string } }>("/api/containers/:id/commands/:type", async (req, reply) => {
+  const { id, type } = req.params;
+  if (type !== "BACKUP_ON" && type !== "BACKUP_OFF") return reply.status(400).send({ error: "Unknown command" });
+  enqueue(() => sendCommand(client, id, type, "manual"));
+  return { ok: true };
+});
 
 app.post<{ Params: { id: string } }>("/api/alerts/:id/ack", async (req) => {
   await db.query("UPDATE alerts SET acknowledged_at = now() WHERE id = $1", [Number(req.params.id)]);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Alert, DashboardState, MonitoredContainer } from "@organ/contracts";
 import Chart from "./Chart";
+import Commands from "./Commands";
 
 const NAMES: Record<string, string> = {
   TEMP_RANGE: "Temperature out of range",
@@ -141,6 +142,7 @@ export default function App() {
             Cooling {current.latest?.coolingPower ?? "--"}%
           </p>
           <Chart id={current.id} />
+          <Commands id={current.id} on={current.latest?.backupOn} commands={state.commands} />
           <h3>Active alerts</h3>
           {!alertsOf(current.id).length && <p className="muted">None</p>}
           {alertsOf(current.id).map((a) => (

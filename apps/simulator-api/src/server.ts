@@ -96,3 +96,15 @@ app.post<{ Params: { id: string; fault: string } }>("/api/containers/:id/:fault"
 
 await app.listen({ port: 3001, host: "0.0.0.0" });
 console.log("Simulator API on http://localhost:3001");
+
+import { onCommand } from "./publisher";
+
+onCommand((command) => {
+  if (!engine || command.runId !== engine.runId) return null;
+  const c = engine.containers.find((x) => x.id === command.containerId);
+  if (!c || c.networkDown) return null; // a cut-off container never receives it
+  if (Date.parse(command.expiresAt) < Date.now()) return { id: command.id, ok: false };
+  c.backupOn = command.type === "BACKUP_ON";
+  broadcast();
+  return { id: command.id, ok: true };
+});

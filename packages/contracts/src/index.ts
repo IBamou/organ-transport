@@ -29,6 +29,7 @@ export const Telemetry = z.object({
   coolingFailed: z.boolean(),
   sensorFailed: z.boolean(),
   buffered: z.boolean().optional(),
+  backupOn: z.boolean().optional(),
 });
 export type Telemetry = z.infer<typeof Telemetry>;
 
@@ -43,6 +44,7 @@ export interface ContainerSnapshot {
   coolingFailed: boolean;
   sensorFailed: boolean;
   networkDown: boolean;
+  backupOn: boolean;
 }
 
 export interface SimulationState {
@@ -84,4 +86,28 @@ export interface DashboardState {
   containers: MonitoredContainer[];
   active: Alert[];
   history: Alert[];
+  commands: CommandRecord[];
+}
+
+export const Command = z.object({
+  id: z.string(),
+  runId: z.string(),
+  containerId: z.string(),
+  type: z.enum(["BACKUP_ON", "BACKUP_OFF"]),
+  expiresAt: z.string().datetime(),
+});
+export type Command = z.infer<typeof Command>;
+
+export interface Ack {
+  id: string;
+  ok: boolean;
+}
+
+export interface CommandRecord {
+  id: string;
+  container_id: string;
+  type: Command["type"];
+  source: "auto" | "manual";
+  status: "sent" | "applied" | "rejected" | "timeout";
+  created_at: string;
 }

@@ -196,7 +196,7 @@ export default function App() {
               </div>
               <div className="temp">{c.temperature.toFixed(2)}°C</div>
               <div>Target {c.targetTemperature}°C</div>
-              <div>Cooling {c.coolingPower}%</div>
+              <div>Cooling {c.coolingPower}%{c.backupOn ? " · BACKUP ON" : ""}</div>
               <progress max="100" value={c.coolingPower} />
               <div>Battery {c.battery}%</div>
               <progress max="100" value={c.battery} />
