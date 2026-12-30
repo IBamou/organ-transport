@@ -1,0 +1,20 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: for app in apps/*; do npx tsc -p "$app"; done
+      - name: Build web apps
+        run: |
+          (cd apps/simulator-ui && npx vite build)
+          (cd apps/dashboard-ui && npx vite build)
+      - name: Build Docker images
+        run: docker compose --profile app build
